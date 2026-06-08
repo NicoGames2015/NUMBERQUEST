@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Number Quest - Premium Mobile Game</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-gradient-light: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --bg-gradient-dark: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --glass-light: rgba(255, 255, 255, 0.45);
+            --glass-dark: rgba(30, 41, 59, 0.7);
+            --border-light: rgba(255, 255, 255, 0.4);
+            --border-dark: rgba(255, 255, 255, 0.1);
+            --text-light: #1e293b;
+            --text-dark: #f8fafc;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --secondary: #ec4899;
+            --plus-gradient: linear-gradient(135deg, #f59e0b 0%, #eab308 100%);
+            
+            /* Valores por defecto (Modo Oscuro Inicial) */
+            --bg-main: var(--bg-gradient-dark);
+            --glass: var(--glass-dark);
+            --border: var(--border-dark);
+            --text: var(--text-dark);
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        .light-theme {
+            --bg-main: var(--bg-gradient-light);
+            --glass: var(--glass-light);
+            --border: var(--border-light);
+            --text: var(--text-light);
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.5s ease, color 0.3s ease;
+            overflow-x: hidden;
+            padding: 10px;
+        }
+
+        /* Contenedor Mockup de Móvil */
+        .app-container {
+            width: 100%;
+            max-width: 430px;
+            height: 92vh;
+            max-height: 850px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 40px;
+            box-shadow: 0 25px 50px -12px var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header de la App */
+        .app-header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            border: 2px solid var(--border);
+        }
+
+        .stats-top {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .stat-pill {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+        }
+
+        .stat-pill.coins { color: #f59e0b; }
+        .stat-pill.plus-badge {
+            background: var(--plus-gradient);
+            color: #0f172a;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: none;
+        }
+
+        /* Pantallas / Vistas */
+        .view {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .view.active { display: flex; }
+
+        /* Estilo de la Mascota en Pantalla Racha */
+        .pet-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 15px 0;
+            position: relative;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 20px;
+        }
+
+        .pet-display {
+            font-size: 80px;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+            animation: float 3s ease-in-out infinite;
+            transition: transform 0.3s ease;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        /* Animación alternativa al consumir pociones */
+        .pet-potion-effect {
+            animation: potionSpin 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes potionSpin {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.3) rotate(180deg); }
+            100% { transform: scale(1) rotate(360deg); }
+        }
+
+        .pet-info {
+            text-align: center;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .pet-name { font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+        .progress-bar-bg {
+            background: rgba(255,255,255,0.1);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            margin: 6px 0;
+        }
+
+        .progress-bar-fill {
+            background: var(--primary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* Zona de Juego Principal */
+        .game-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .input-number {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 15px;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text);
+            text-align: center;
+            margin: 15px 0;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-number:focus { border-color: var(--primary); }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.1s, opacity 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:active { transform: scale(0.98); }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+        .btn-plus { background: var(--plus-gradient); color: #0f172a; font-weight: 700; box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3); }
+
+        /* Panel de pistas */
+        .hints-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .hint-item {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Barra de Navegación Inferior */
+        .bottom-nav {
+            height: 75px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: 5px;
+            z-index: 10;
+            background: rgba(0,0,0,0.05);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 11px;
+            color: rgba(255,255,255,0.4);
+            cursor: pointer;
+            transition: color 0.2s;
+            gap: 4px;
+        }
+
+        .light-theme .nav-item { color: rgba(0,0,0,0.4); }
+        .nav-item.active { color: var(--primary); }
+        .light-theme .nav-item.active { color: var(--primary); }
+
+        /* Listas y Cuadrículas Estilizadas */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .card-stat-box {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .card-stat-box .val { font-size: 22px; font-weight: 700; margin-top: 5px; }
+
+        .list-item {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            padding: 12px 16px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        /* Alertas Modificadas de la App */
+        .custom-alert {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid var(--primary);
+            color: white;
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);
+            z-index: 100;
+            display: none;
+            animation: animAlert 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes animAlert {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Modales Contextuales */
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            z-index: 90;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 24px;
+            border-radius: 28px;
+            width: 100%;
+            max-width: 350px;
+            box-shadow: 0 20px 25px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        /* Estilos específicos de la Tienda e Items */
+        .shop-item {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .badge-locked { background: #64748b; font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+        .badge-unlocked { background: #10b981; font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+
+        /* Fondos Animados Premium */
+        .premium-bg-eff {
+            position: absolute;
+            width: 100%; height: 100%;
+            top:0; left:0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+            display: none;
+        }
+        .premium-bg-eff div {
+            position: absolute;
+            background: linear-gradient(to right, rgba(234, 179, 8, 0.08), rgba(236, 72, 153, 0.08));
+            filter: blur(20px);
+            border-radius: 50%;
+            animation: bounceEff 10s infinite alternate;
+        }
+
+        @keyframes bounceEff {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(200px, 300px) scale(1.5); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="app">
+        <div class="premium-bg-eff" id="premiumBg">
+            <div style="width: 150px; height: 150px; top: 10%; left: -10%; animation-delay: 0s;"></div>
+            <div style="width: 200px; height: 200px; bottom: 15%; right: -20%; animation-delay: 3s;"></div>
+        </div>
+
+        <div class="custom-alert" id="appAlert">
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <i data-lucide="info" style="color: var(--primary); flex-shrink: 0;"></i>
+                <div id="alertText" style="font-size: 14px; font-weight: 500;">Mensaje de alerta</div>
+            </div>
+        </div>
+
+        <header class="app-header">
+            <div class="user-badge" onclick="openProfile()">
+                <div class="avatar" id="headerAvatar">🎯</div>
+                <div>
+                    <div style="font-size: 14px; font-weight: 700;" id="headerUsername">Buscador</div>
+                    <div style="font-size: 10px; opacity: 0.7;" id="userRank">Nivel 1 Novato</div>
+                </div>
+            </div>
+            <div class="stats-top">
+                <div class="stat-pill plus-badge" id="plusPill"><i data-lucide="crown" style="width:12px;"></i>PLUS</div>
+                <div class="stat-pill coins">
+                    <i data-lucide="coins" style="width: 16px;"></i>
+                    <span id="globalCoins">0</span>
+                </div>
+                <div class="stat-pill" onclick="toggleTheme()">
+                    <i data-lucide="sun" id="themeIcon" style="width: 16px;"></i>
+                </div>
+            </div>
+        </header>
+
+        <main class="view active" id="view-game">
+            <div class="game-card" style="margin-top: 15px;">
+                <h3 style="font-size: 20px; margin-bottom: 5px;">¿Qué número estoy pensando?</h3>
+                <p style="font-size: 13px; opacity: 0.7; margin-bottom: 10px;">Rango: 1 al 100</p>
+                <input type="number" class="input-number" id="guessInput" placeholder="42" min="1" max="100">
+                <button class="btn" onclick="makeGuess()">Adivinar <i data-lucide="send" style="width: 18px;"></i></button>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; margin-top: 10px;">
+                <span style="font-weight: 600; font-size: 14px;">Pistas Solicitadas (<span id="hintsCount">0</span>/<span id="hintsMax">3</span>)</span>
+                <button class="btn btn-secondary" style="width: auto; padding: 6px 12px; font-size: 12px;" onclick="requestHint()">Pedir Pista</button>
+            </div>
+
+            <div class="hints-section" id="hintsWrapper">
+                </div>
+        </main>
+
+        <main class="view" id="view-streak">
+            <h2 style="margin-bottom: 15px;">Tu Compañero de Racha</h2>
+            
+            <div class="pet-container">
+                <div class="pet-display" id="mainPet">🥚</div>
+                <div class="pet-info">
+                    <div class="pet-name" id="mainPetName">Huevo Místico</div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="petProgress"></div>
+                    </div>
+                    <div style="font-size: 12px; opacity: 0.8; margin-top: 5px;" id="streakText">Racha: 0 victorias</div>
+                    <div style="font-size: 11px; opacity: 0.5; id='petStatus' " id="petStatusText">Estado: Normal</div>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 10px; font-size: 16px;">Pociones Místicas</h3>
+            <div id="potionItems" style="display: flex; flex-direction: column; gap: 10px;">
+                </div>
+        </main>
+
+        <main class="view" id="view-quests">
+            <h2 style="margin-bottom: 15px;">Misiones del Día</h2>
+            <div id="dailyQuests"></div>
+
+            <h2 style="margin-top: 20px; margin-bottom: 15px;">Desafíos Semanales</h2>
+            <div id="weeklyQuests"></div>
+        </main>
+
+        <main class="view" id="view-shop">
+            <h2 style="margin-bottom: 12px;">Tienda del Buscador</h2>
+            
+            <div id="shopItems" style="max-height: 280px; overflow-y: auto; padding-right: 5px; margin-bottom: 15px;">
+                </div>
+
+            <div class="game-card" style="border-color: #eab308; background: rgba(234,179,8,0.05);" id="plusBanner">
+                <h3 style="color:#eab308; margin-bottom: 5px;"><i data-lucide="crown" style="display:inline; vertical-align:middle; margin-right:5px;"></i>Mejora a PLUS</h3>
+                <p style="font-size: 12px; opacity: 0.8; margin-bottom: 15px;">Consigue pistas ilimitadas, dobles monedas, temas, mascotas y avatares exclusivos.</p>
+                <div class="grid-2">
+                    <button class="btn btn-plus" onclick="activatePlusTrial()">Prueba 7 días</button>
+                    <button class="btn btn-secondary" onclick="promptPlusCode()">Tengo Código</button>
+                </div>
+            </div>
+        </main>
+
+        <main class="view" id="view-stats">
+            <h2 style="margin-bottom: 15px;">Tu Rendimiento</h2>
+            <div class="grid-2">
+                <div class="card-stat-box">
+                    <div style="font-size:12px; opacity:0.7;">Partidas</div>
+                    <div class="val" id="statGames">0</div>
+                </div>
+                <div class="card-stat-box">
+                    <div style="font-size:12px; opacity:0.7;">Récord Racha</div>
+                    <div class="val" id="statMaxStreak">0</div>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 10px;">Medallas y Logros</h3>
+            <div id="achievementsList" style="max-height: 140px; overflow-y:auto; padding-right:5px; margin-bottom: 10px;"></div>
+
+            <h3 style="margin-bottom: 10px;">Historial de Partidas</h3>
+            <div id="historyList" style="max-height: 120px; overflow-y:auto; padding-right:5px;"></div>
+        </main>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="switchView('game', this)"><i data-lucide="gamepad-2"></i>Jugar</div>
+            <div class="nav-item" onclick="switchView('streak', this)"><i data-lucide="zap"></i>Racha</div>
+            <div class="nav-item" onclick="switchView('quests', this)"><i data-lucide="scroll"></i>Misiones</div>
+            <div class="nav-item" onclick="switchView('shop', this)"><i data-lucide="shopping-bag"></i>Tienda</div>
+            <div class="nav-item" onclick="switchView('stats', this)"><i data-lucide="trophy"></i>Progreso</div>
+        </nav>
+
+        <div class="modal-overlay" id="tutorialModal">
+            <div class="modal-content">
+                <div style="font-size: 40px; margin-bottom: 10px;">🎮</div>
+                <h2>¡Bienvenido a Number Quest!</h2>
+                <p style="font-size: 14px; opacity: 0.8; margin: 15px 0; line-height: 1.4;">Adivina el número secreto del 1 al 100. Pide pistas si te quedas atascado y haz evolucionar a tu adorable mascota ganando partidas seguidas.</p>
+                <button class="btn" onclick="closeTutorial()">¡Empezar Búsqueda!</button>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="profileModal">
+            <div class="modal-content">
+                <h3>Editar Perfil</h3>
+                <div style="margin: 15px 0;">
+                    <label style="display:block; text-align:left; font-size:12px; margin-bottom:5px;">Nombre de Usuario</label>
+                    <input type="text" id="editUsernameInput" class="input-number" style="font-size:16px; padding:10px; margin:0;" maxlength="12">
+                </div>
+                <div style="margin: 15px 0;">
+                    <label style="display:block; text-align:left; font-size:12px; margin-bottom:5px;">Avatar (Letra o Emoji)</label>
+                    <input type="text" id="editAvatarInput" class="input-number" style="font-size:16px; padding:10px; margin:0;" maxlength="2">
+                </div>
+                <div class="grid-2" style="margin-top: 15px;">
+                    <button class="btn btn-secondary" onclick="closeProfile()">Cancelar</button>
+                    <button class="btn" onclick="saveProfile()">Guardar</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="chestModal">
+            <div class="modal-content">
+                <div style="font-size: 50px;" id="chestIcon">🎁</div>
+                <h2 id="chestTitle">¡Cofre Desbloqueado!</h2>
+                <p id="chestRewardText" style="margin: 15px 0; font-weight: 600; color:#f59e0b;"></p>
+                <button class="btn" onclick="closeChestModal()">Reclamar</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- ESTADO GENERAL DE LA APLICACIÓN ---
+        let gameState = {
+            secretNumber: 0,
+            attempts: 0,
+            hintsUsed: 0,
+            hintsList: [],
+            userData: {
+                username: "Buscador",
+                avatar: "🎯",
+                coins: 60,
+                xp: 0,
+                level: 1,
+                streak: 0,
+                maxStreak: 0,
+                totalGames: 0,
+                isPlus: false,
+                unlockedItems: ['huevo'],
+                activePet: 'huevo',
+                petModifier: 'normal', // Almacena el estado de poción activo
+                theme: 'dark'
+            },
+            history: [],
+            dailyQuests: [
+                { id: 1, desc: "Adivina un número en menos de 7 intentos", done: false, prize: 20 },
+                { id: 2, desc: "Consigue una racha de 2 victorias", done: false, prize: 30 }
+            ],
+            weeklyQuests: [
+                { id: 1, desc: "Juega 5 partidas completas", progress: 0, target: 5, done: false, prize: 100 }
+            ]
+        };
+
+        const PETS_EVOLUTION = {
+            huevo: { stage: '🥚', name: 'Huevo Místico', req: 0 },
+            pollito: { stage: '🐣', name: 'Pollito Curioso', req: 3 },
+            ave_joven: { stage: '🐤', name: 'Ave Exploradora', req: 6 },
+            ave_poderosa: { stage: '🦅', name: 'Fénix Majestuoso', req: 11 },
+            ave_legendaria: { stage: '👑', name: 'Deidad Alada', req: 21 }
+        };
+
+        // Tienda General de Cosméticos Ampliada
+        const SHOP_CATALOG = [
+            { id: 'pet_gato', name: 'Mascota: Gato Cósmico 🐱', price: 80, type: 'cosmetic', icon: '🐱' },
+            { id: 'pet_dragon', name: 'Mascota: Dragón Guardián 🐲', price: 250, type: 'cosmetic', icon: '🐲', plusOnly: true },
+            { id: 'avatar_king', name: 'Avatar: Rey del Caos 👑', price: 50, type: 'cosmetic', icon: '👑' },
+            { id: 'avatar_alien', name: 'Avatar: Viajero Estelar 👽', price: 90, type: 'cosmetic', icon: '👽' },
+            { id: 'theme_neon', name: 'Tema Premium Neón 🪐', price: 120, type: 'cosmetic', icon: '🪐', plusOnly: true },
+            { id: 'theme_cyber', name: 'Tema Cyberpunk 🌆', price: 180, type: 'cosmetic', icon: '🌆' }
+        ];
+
+        // Catálogo de Pociones para la Pestaña de Racha
+        const POTION_CATALOG = [
+            { id: 'pot_growth', name: 'Poción de Crecimiento Rápido', desc: 'Suma instantáneamente +1 punto a la barra de evolución.', price: 30, icon: '🧪' },
+            { id: 'pot_shield', name: 'Elixir Escudo de Racha', desc: 'Evita perder la evolución en la próxima derrota.', price: 60, icon: '🛡️' },
+            { id: 'pot_shiny', name: 'Esencia Radiante', desc: 'Hace brillar temporalmente a tu mascota con aura mística.', price: 40, icon: '✨' }
+        ];
+
+        // --- INICIALIZACIÓN ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            lucide.createIcons();
+            initGame();
+            renderAll();
+            
+            if (gameState.userData.totalGames === 0) {
+                document.getElementById('tutorialModal').style.display = 'flex';
+            }
+        });
+
+        function initGame() {
+            gameState.secretNumber = Math.floor(Math.random() * 100) + 1;
+            gameState.attempts = 0;
+            gameState.hintsUsed = 0;
+            gameState.hintsList = [];
+            document.getElementById('guessInput').value = '';
+            document.getElementById('hintsWrapper').innerHTML = '';
+            updateHintsPill();
+        }
+
+        function showAppAlert(text) {
+            const alertBox = document.getElementById('appAlert');
+            document.getElementById('alertText').innerText = text;
+            alertBox.style.display = 'block';
+            setTimeout(() => { alertBox.style.display = 'none'; }, 3500);
+        }
+
+        function switchView(viewId, element) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(`view-${viewId}`).classList.add('active');
+            element.classList.add('active');
+        }
+
+        // --- MOTOR DEL JUEGO ---
+        function makeGuess() {
+            const input = document.getElementById('guessInput');
+            const guess = parseInt(input.value);
+
+            if (isNaN(guess) || guess < 1 || guess > 100) {
+                showAppAlert("Introduce un número válido entre 1 y 100.");
+                return;
+            }
+
+            gameState.attempts++;
+            const diff = Math.abs(gameState.secretNumber - guess);
+
+            if (guess === gameState.secretNumber) {
+                handleVictory();
+            } else {
+                let clu = guess > gameState.secretNumber ? "Menor" : "Mayor";
+                let proximity = "Lejos";
+                if (diff <= 5) proximity = "¡Hirviendo! (A 5 o menos)";
+                else if (diff <= 15) proximity = "Caliente (A 15 o menos)";
+
+                showAppAlert(`El número es ${clu}. Estás ${proximity}.`);
+            }
+            input.value = '';
+        }
+
+        function handleVictory() {
+            confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
+            
+            let winCoins = gameState.userData.isPlus ? 40 : 20; // Recompensas Plus expandidas
+            let gainXp = 25;
+
+            gameState.userData.coins += winCoins;
+            gameState.userData.xp += gainXp;
+            gameState.userData.streak++;
+            gameState.userData.totalGames++;
+
+            if (gameState.userData.streak > gameState.userData.maxStreak) {
+                gameState.userData.maxStreak = gameState.userData.streak;
+            }
+
+            // Validar misiones del día
+            if (gameState.attempts < 7 && !gameState.dailyQuests[0].done) {
+                gameState.dailyQuests[0].done = true;
+                gameState.userData.coins += gameState.dailyQuests[0].prize;
+            }
+            if (gameState.userData.streak >= 2 && !gameState.dailyQuests[1].done) {
+                gameState.dailyQuests[1].done = true;
+                gameState.userData.coins += gameState.dailyQuests[1].prize;
+            }
+            if (gameState.weeklyQuests[0].progress < gameState.weeklyQuests[0].target) {
+                gameState.weeklyQuests[0].progress++;
+                if(gameState.weeklyQuests[0].progress === gameState.weeklyQuests[0].target) {
+                    gameState.weeklyQuests[0].done = true;
+                    gameState.userData.coins += gameState.weeklyQuests[0].prize;
+                }
+            }
+
+            checkLevelUp();
+            updatePetEvolution();
+            
+            gameState.history.unshift({
+                date: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                status: 'Victoria',
+                details: `Número: ${gameState.secretNumber} en ${gameState.attempts} intentos`
+            });
+
+            openChestModal("¡Victoria Absoluta!", `Descubriste el número ${gameState.secretNumber}. Ganaste +${winCoins} Monedas y +${gainXp} XP.`);
+            
+            saveToLocalStorage();
+            initGame();
+            renderAll();
+        }
+
+        // --- SISTEMA DE PISTAS PROGRESIVAS ---
+        function requestHint() {
+            const maxAllowed = gameState.userData.isPlus ? 99 : 3;
+            if (gameState.hintsUsed >= maxAllowed) {
+                showAppAlert("Has alcanzado el límite de pistas de tu cuenta estándar.");
+                return;
+            }
+
+            gameState.hintsUsed++;
+            let textHint = "";
+
+            switch(gameState.hintsUsed) {
+                case 1:
+                    textHint = `El número secreto es ${gameState.secretNumber % 2 === 0 ? 'PAR' : 'IMPAR'}.`;
+                    break;
+                case 2:
+                    textHint = `El número es ${gameState.secretNumber > 50 ? 'MAYOR que 50' : 'MENOR o IGUAL a 50'}.`;
+                    break;
+                case 3:
+                    textHint = `El número termina en el dígito ${gameState.secretNumber % 10}.`;
+                    break;
+                default:
+                    let rMin = Math.max(1, gameState.secretNumber - 5);
+                    let rMax = Math.min(100, gameState.secretNumber + 5);
+                    textHint = `Rango súper aproximado: Entre el ${rMin} y el ${rMax}.`;
+                    break;
+            }
+
+            gameState.hintsList.push(textHint);
+            renderHints();
+            updateHintsPill();
+        }
+
+        function renderHints() {
+            const container = document.getElementById('hintsWrapper');
+            container.innerHTML = '';
+            gameState.hintsList.forEach(h => {
+                const item = document.createElement('div');
+                item.className = 'hint-item';
+                item.innerHTML = `<i data-lucide="help-circle" style="width:16px; color:var(--secondary);"></i> <span>${h}</span>`;
+                container.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function updateHintsPill() {
+            document.getElementById('hintsCount').innerText = gameState.hintsUsed;
+            document.getElementById('hintsMax').innerText = gameState.userData.isPlus ? "∞" : "3";
+        }
+
+        // --- SISTEMA DE MASCOTA Y POCIONES (PESTAÑA RACHA) ---
+        function updatePetEvolution() {
+            let streak = gameState.userData.streak;
+            let currentKey = 'huevo';
+
+            if (streak >= 21) currentKey = 'ave_legendaria';
+            else if (streak >= 11) currentKey = 'ave_poderosa';
+            else if (streak >= 6) currentKey = 'ave_joven';
+            else if (streak >= 3) currentKey = 'pollito';
+
+            gameState.userData.activePet = currentKey;
+            
+            let currentLevelReq = PETS_EVOLUTION[currentKey].req;
+            let nextKey = currentKey === 'huevo' ? 'pollito' : currentKey === 'pollito' ? 'ave_joven' : currentKey === 'ave_joven' ? 'ave_poderosa' : currentKey === 'ave_poderosa' ? 'ave_legendaria' : 'ave_legendaria';
+            let nextLevelReq = PETS_EVOLUTION[nextKey].req;
+
+            let percentage = 100;
+            if (currentKey !== 'ave_legendaria') {
+                let diffStreak = streak - currentLevelReq;
+                let range = nextLevelReq - currentLevelReq;
+                percentage = Math.min(100, (diffStreak / range) * 100);
+            }
+
+            const petEl = document.getElementById('mainPet');
+            petEl.innerText = PETS_EVOLUTION[currentKey].stage;
+            document.getElementById('mainPetName').innerText = PETS_EVOLUTION[currentKey].name;
+            document.getElementById('petProgress').style.width = `${percentage}%`;
+            document.getElementById('streakText').innerText = `Racha Actual: ${streak} victorias`;
+            
+            // Reflejar modificadores visuales de pociones
+            let statusTxt = "Estado: Normal";
+            if (gameState.userData.petModifier === 'shield') statusTxt = "Estado: 🛡️ Protegido contra caídas";
+            if (gameState.userData.petModifier === 'shiny') {
+                statusTxt = "Estado: ✨ Aura Radiante Activa";
+                petEl.style.filter = "drop-shadow(0 0 15px #eab308)";
+            } else if (gameState.userData.petModifier !== 'shiny') {
+                petEl.style.filter = "drop-shadow(0 10px 15px rgba(0,0,0,0.2))";
+            }
+            document.getElementById('petStatusText').innerText = statusTxt;
+        }
+
+        function buyPotion(potionId, price) {
+            if (gameState.userData.coins < price) {
+                showAppAlert("Monedas insuficientes para adquirir la poción.");
+                return;
+            }
+
+            gameState.userData.coins -= price;
+            
+            // Aplicar efectos según la poción
+            const petDisplay = document.getElementById('mainPet');
+            petDisplay.classList.add('pet-potion-effect');
+            setTimeout(() => petDisplay.classList.remove('pet-potion-effect'), 600);
+
+            if (potionId === 'pot_growth') {
+                gameState.userData.streak += 1;
+                showAppAlert("¡Tu mascota absorbió la poción! +1 punto de racha.");
+            } else if (potionId === 'pot_shield') {
+                gameState.userData.petModifier = 'shield';
+                showAppAlert("¡Escudo activado! Tu próxima derrota no romperá la evolución.");
+            } else if (potionId === 'pot_shiny') {
+                gameState.userData.petModifier = 'shiny';
+                showAppAlert("¡Tu mascota ahora brilla con un aura mística!");
+            }
+
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        function renderPotions() {
+            const container = document.getElementById('potionItems');
+            container.innerHTML = '';
+            POTION_CATALOG.forEach(p => {
+                container.innerHTML += `
+                    <div class="shop-item">
+                        <div style="display:flex; align-items:center; gap:12px; max-width: 70%;">
+                            <span style="font-size:26px;">${p.icon}</span>
+                            <div style="text-align:left;">
+                                <div style="font-size:13px; font-weight:700;">${p.name}</div>
+                                <div style="font-size:11px; opacity:0.7; line-height:1.2;">${p.desc}</div>
+                            </div>
+                        </div>
+                        <button class="btn" style="width:auto; padding:8px 14px; font-size:12px;" onclick="buyPotion('${p.id}', ${p.price})">${p.price} 🪙</button>
+                    </div>
+                `;
+            });
+        }
+
+        // --- SISTEMA DE NIVELES Y ADQUISICIONES ---
+        function checkLevelUp() {
+            let requiredXp = gameState.userData.level * 100;
+            if (gameState.userData.xp >= requiredXp) {
+                gameState.userData.xp -= requiredXp;
+                gameState.userData.level++;
+                showAppAlert(`¡Espectacular! Subiste al Nivel ${gameState.userData.level}`);
+            }
+        }
+
+        function renderShop() {
+            const shopCont = document.getElementById('shopItems');
+            shopCont.innerHTML = '';
+            SHOP_CATALOG.forEach(item => {
+                let isOwned = gameState.userData.unlockedItems.includes(item.id);
+                let btnHtml = isOwned ? `<span class="badge-unlocked">Adquirido</span>` : `<button class="btn" style="width:auto; padding:6px 12px; font-size:12px;" onclick="buyShopItem('${item.id}', ${item.price}, ${item.plusOnly || false})">${item.price} 🪙</button>`;
+                
+                shopCont.innerHTML += `
+                    <div class="shop-item">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="font-size:24px;">${item.icon || '📦'}</span>
+                            <div style="text-align:left;">
+                                <div style="font-size:14px; font-weight:600;">${item.name}</div>
+                                ${item.plusOnly ? '<span style="font-size:10px; color:#eab308; font-weight:bold;">Exclusivo PLUS</span>' : ''}
+                            </div>
+                        </div>
+                        <div>${btnHtml}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function buyShopItem(id, price, plusOnly) {
+            if (plusOnly && !gameState.userData.isPlus) {
+                showAppAlert("Este cosmético requiere una cuenta PLUS activa.");
+                return;
+            }
+            if (gameState.userData.coins < price) {
+                showAppAlert("Monedas insuficientes.");
+                return;
+            }
+            gameState.userData.coins -= price;
+            gameState.userData.unlockedItems.push(id);
+            showAppAlert("¡Artículo añadido a tu colección con éxito!");
+            saveToLocalStorage();
+            renderAll();
+        }
+
+        // --- RENDERIZACIÓN DE COMPONENTES RESTANTES ---
+        function renderAll() {
+            document.getElementById('headerUsername').innerText = gameState.userData.username;
+            document.getElementById('headerAvatar').innerText = gameState.userData.avatar;
+            document.getElementById('globalCoins').innerText = gameState.userData.coins;
+            document.getElementById('userRank').innerText = `Nivel ${gameState.userData.level} Buscador`;
+
+            if (gameState.userData.isPlus) {
+                document.getElementById('plusPill').style.display = 'flex';
+                document.getElementById('plusBanner').style.display = 'none';
+                document.getElementById('premiumBg').style.display = 'block';
+            }
+
+            updatePetEvolution();
+            renderQuests();
+            renderShop();
+            renderPotions();
+
+            document.getElementById('statGames').innerText = gameState.userData.totalGames;
+            document.getElementById('statMaxStreak').innerText = gameState.userData.maxStreak;
+            renderHistoryAndAchievements();
+        }
+
+        function renderQuests() {
+            const dailyCont = document.getElementById('dailyQuests');
+            dailyCont.innerHTML = '';
+            gameState.dailyQuests.forEach(q => {
+                dailyCont.innerHTML += `
+                    <div class="list-item">
+                        <div style="text-align:left;">
+                            <div style="font-size:14px; font-weight:600;">${q.desc}</div>
+                            <div style="font-size:11px; color:#f59e0b;">Recompensa: +${q.prize} Monedas</div>
+                        </div>
+                        <div>${q.done ? '✅ Hecho' : '⏳ En curso'}</div>
+                    </div>
+                `;
+            });
+
+            const weeklyCont = document.getElementById('weeklyQuests');
+            weeklyCont.innerHTML = `
+                <div class="list-item" style="flex-direction:column; align-items:flex-start; gap:8px;">
+                    <div style="display:flex; justify-content:space-between; width:100%;">
+                        <span style="font-weight:600; font-size:14px;">${gameState.weeklyQuests[0].desc}</span>
+                        <span style="color:#f59e0b;">+${gameState.weeklyQuests[0].prize} Monedas</span>
+                    </div>
+                    <div style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden;">
+                        <div style="background:var(--secondary); height:100%; width:${(gameState.weeklyQuests[0].progress / gameState.weeklyQuests[0].target)*100}%;"></div>
+                    </div>
+                    <div style="font-size:11px; opacity:0.6;">Progreso: ${gameState.weeklyQuests[0].progress}/${gameState.weeklyQuests[0].target}</div>
+                </div>
+            `;
+        }
+
+        function renderHistoryAndAchievements() {
+            const histCont = document.getElementById('historyList');
+            histCont.innerHTML = '';
+            if (gameState.history.length === 0) {
+                histCont.innerHTML = '<div style="font-size:12px; opacity:0.5; text-align:center;">No hay registros disponibles.</div>';
+            }
+            gameState.history.forEach(h => {
+                histCont.innerHTML += `
+                    <div style="font-size:12px; display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                        <span>${h.date} - ${h.details}</span>
+                        <span style="color:#10b981;">${h.status}</span>
+                    </div>
+                `;
+            });
+
+            const achCont = document.getElementById('achievementsList');
+            achCont.innerHTML = '';
+            
+            let achievements = [
+                { name: "Primeros pasos", desc: "Completa 1 partida", met: gameState.userData.totalGames >= 1 },
+                { name: "Racha ardiente", desc: "Alcanza una racha de 3 victorias", met: gameState.userData.maxStreak >= 3 },
+                { name: "Alquimista", desc: "Usa pociones en tu mascota mística", met: gameState.userData.petModifier !== 'normal' }
+            ];
+
+            achievements.forEach(a => {
+                achCont.innerHTML += `
+                    <div class="list-item" style="padding:8px 12px; opacity: ${a.met ? 1 : 0.4}">
+                        <div style="text-align:left;">
+                            <div style="font-size:13px; font-weight:600;">${a.name}</div>
+                            <div style="font-size:11px; opacity:0.7;">${a.desc}</div>
+                        </div>
+                        <div>${a.met ? '🏅' : '🔒'}</div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- SISTEMA PLUS SIMULADO ---
+        function promptPlusCode() {
+            let code = prompt("Introduce tu código de activación premium:");
+            if (code === "022appplus#0012") {
+                activatePlusSuccess();
+            } else if (code !== null) {
+                showAppAlert("Código incorrecto de activación.");
+            }
+        }
+
+        function activatePlusTrial() {
+            showAppAlert("¡Prueba gratuita de 7 días de PLUS activada!");
+            activatePlusSuccess();
+        }
+
+        function activatePlusSuccess() {
+            gameState.userData.isPlus = true;
+            saveToLocalStorage();
+            renderAll();
+            openChestModal("¡Eres Miembro PLUS!", "Ya tienes acceso a pistas infinitas, dobles recompensas en tus juegos y fondos exclusivos.");
+        }
+
+        // --- PERSONALIZACIÓN Y PERFIL ---
+        function openProfile() {
+            document.getElementById('editUsernameInput').value = gameState.userData.username;
+            document.getElementById('editAvatarInput').value = gameState.userData.avatar;
+            document.getElementById('profileModal').style.display = 'flex';
+        }
+
+        function closeProfile() {
+            document.getElementById('profileModal').style.display = 'none';
+        }
+
+        function saveProfile() {
+            const name = document.getElementById('editUsernameInput').value.trim();
+            const av = document.getElementById('editAvatarInput').value.trim();
+            if (name) gameState.userData.username = name;
+            if (av) gameState.userData.avatar = av;
+            closeProfile();
+            saveToLocalStorage();
+            renderAll();
+            showAppAlert("Perfil actualizado correctamente.");
+        }
+
+        function openChestModal(title, text) {
+            document.getElementById('chestTitle').innerText = title;
+            document.getElementById('chestRewardText').innerText = text;
+            document.getElementById('chestModal').style.display = 'flex';
+        }
+
+        function closeChestModal() { document.getElementById('chestModal').style.display = 'none'; }
+        function closeTutorial() { document.getElementById('tutorialModal').style.display = 'none'; }
+
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('themeIcon');
+            if (body.classList.contains('light-theme')) {
+                body.classList.remove('light-theme');
+                gameState.userData.theme = 'dark';
+                icon.setAttribute('data-lucide', 'sun');
+            } else {
+                body.classList.add('light-theme');
+                gameState.userData.theme = 'light';
+                icon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons();
+            saveToLocalStorage();
+        }
+
+        // --- LOCAL STORAGE ---
+        function saveToLocalStorage() {
+            localStorage.setItem('number_quest_save_v2', JSON.stringify(gameState));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('number_quest_save_v2');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.userData) gameState.userData = parsed.userData;
+                    if (parsed.history) gameState.history = parsed.history;
+                    if (parsed.dailyQuests) gameState.dailyQuests = parsed.dailyQuests;
+                    if (parsed.weeklyQuests) gameState.weeklyQuests = parsed.weeklyQuests;
+                    if (gameState.userData.theme === 'light') document.body.classList.add('light-theme');
+                } catch (e) {
+                    console.error("Error al cargar la partida guardada", e);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
